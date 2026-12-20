@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:loanflow-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  cache:
+    type: simple
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+management:
+  health:
+    redis:
+      enabled: false
+    mail:
+      enabled: false
+
+loanflow:
+  jwt:
+    secret: dGVzdC1vbmx5LWxvYW5mbG93LWp3dC1zaWduaW5nLWtleS0wMTIzNDU2Nzg5
+  mail:
+    enabled: false
+  storage:
+    path: target/test-uploads
+  sla:
+    scheduler-enabled: false
+  seed:
+    demo-data: false
