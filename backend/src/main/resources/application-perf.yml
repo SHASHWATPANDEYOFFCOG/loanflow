@@ -1,0 +1,11 @@
+# Diagnostics profile used while hunting N+1 queries and slow endpoints.
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
+        session.events.log.LOG_QUERIES_SLOWER_THAN_MS: 50
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.stat: DEBUG

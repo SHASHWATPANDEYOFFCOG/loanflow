@@ -1,0 +1,5 @@
+# Activate together with the main profile to bulk-insert performance data, e.g.
+#   SPRING_PROFILES_ACTIVE=seed  (docker)  or  -Dspring-boot.run.profiles=dev,seed
+loanflow:
+  seed:
+    performance-records: ${SEED_RECORDS:50000}

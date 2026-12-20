@@ -1,0 +1,127 @@
+spring:
+  application:
+    name: loanflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanflow}
+    username: ${DB_USERNAME:loanflow}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+    web:
+      pageable:
+        max-page-size: 100
+  cache:
+    type: ${CACHE_TYPE:redis}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,text/plain
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,caches
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+loanflow:
+  jwt:
+    # Must be supplied via the JWT_SECRET environment variable (min 32 bytes).
+    secret: ${JWT_SECRET:}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  storage:
+    path: ${STORAGE_PATH:./uploads}
+    max-file-size-bytes: 5242880
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    from: ${MAIL_FROM:no-reply@loanflow.local}
+  workflow:
+    manager-approval-threshold: 1000000
+  eligibility:
+    max-emi-to-income-ratio: 0.50
+  performance:
+    # true = run the original, unoptimised code paths so the baseline can be measured.
+    baseline-mode: ${PERF_BASELINE:false}
+  cache:
+    ttl-minutes: 5
+  sla:
+    scheduler-enabled: ${SLA_SCHEDULER_ENABLED:true}
+    cron: "0 */30 * * * *"
+  seed:
+    demo-data: ${SEED_DEMO:true}
+    performance-records: ${SEED_RECORDS:50000}
+  scoring:
+    model-version: fairscore-1.0.0
+    # Relative importance of each cash-flow factor. Contributions are scaled so the
+    # final score always lands in 300-900 with 600 as the neutral midpoint.
+    weights:
+      INCOME_LEVEL: 50
+      INCOME_STABILITY: 50
+      INCOME_CONSISTENCY: 60
+      BILL_REGULARITY: 50
+      SAVINGS_RATIO: 40
+      EXISTING_EMI_BURDEN: 40
+      BOUNCES: 80
+      RISKY_SPEND: 50
+      NEW_EMI_AFFORDABILITY: 40
+    bands:
+      excellent: 800
+      good: 700
+      fair: 600
+    # Keyword rules for the transaction categoriser (case-insensitive, matched against the description).
+    categories:
+      BOUNCE_PENALTY: [BOUNCE, RETURN CHG, INSUFFICIENT, ECS RTN, NACH RTN, CHQ RTN]
+      BETTING: [DREAM11, BET, CASINO, RUMMY, POKER, MPL]
+      SALARY: [SALARY, SAL CR, PAYROLL]
+      GIG_INCOME: [SWIGGY, ZOMATO, UBER, RAPIDO, URBAN COMPANY, DUNZO, ZEPTO, BLINKIT, OLA, PORTER]
+      EMI: [EMI, LOAN REPAY, NACH DR]
+      RENT: [RENT]
+      UTILITY: [ELECTRICITY, BESCOM, TNEB, MSEDCL, AIRTEL, JIO, VI POSTPAID, BSNL, WATER BILL, GAS BILL, BROADBAND]
+      SAVINGS_INVESTMENT: [SIP, MUTUAL FUND, RD INSTALMENT, PPF, NPS, FD BOOKED]
+      UPI_INCOME: [UPI/CR, UPI-CR, UPI CR, IMPS CR, NEFT CR]
