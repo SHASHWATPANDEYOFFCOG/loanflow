@@ -1,0 +1,107 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Simulator</div>
+      <h1>What if I change my loan?</h1>
+      <p>Slide amount, tenure and co-applicant income. EMI updates instantly; eligibility and your simulated FairScore refresh as you go.</p>
+    </div>
+    @if (apps().length > 1) {
+      <div class="actions">
+        <select class="select" style="min-width:260px" [value]="detail()?.id" (change)="load(+$any($event.target).value)" aria-label="Base application">
+          @for (a of apps(); track a.id) {
+            <option [value]="a.id">{{ a.applicationNumber }} · {{ a.productName }}</option>
+          }
+        </select>
+      </div>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="sim"><div class="skeleton" style="height:440px"></div><div class="skeleton" style="height:440px"></div></div>
+  } @else if (detail(); as d) {
+    <div class="sim">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>{{ d.product.name }} at {{ d.interestRate }}%</h2>
+            <div class="card-sub">Based on {{ d.applicationNumber }}. Your application isn't changed until you apply.</div>
+          </div>
+          <button class="btn ghost sm" (click)="reset()" [disabled]="!changed()"><span class="icon sm">restart_alt</span> Reset</button>
+        </div>
+        <div class="mt-2">
+          <div class="control">
+            <div class="control-head">
+              <label for="wa" class="strong">Loan amount</label>
+              <div><span class="val">{{ amount() | inr }}</span> @if (amount() !== d.amount) { <span class="was">was {{ d.amount | inr }}</span> }</div>
+            </div>
+            <input id="wa" type="range" class="range" [min]="d.product.minAmount" [max]="d.product.maxAmount" step="5000"
+                   [value]="amount()" (input)="setAmount(+$any($event.target).value)" [style.--fill]="fills().a" />
+            <div class="ticks"><span>{{ d.product.minAmount | inr }}</span><span>{{ d.product.maxAmount | inr }}</span></div>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="wt" class="strong">Tenure</label>
+              <div><span class="val">{{ tenure() | tenure }}</span> @if (tenure() !== d.tenureMonths) { <span class="was">was {{ d.tenureMonths }} mo</span> }</div>
+            </div>
+            <input id="wt" type="range" class="range" [min]="d.product.minTenureMonths" [max]="d.product.maxTenureMonths" step="1"
+                   [value]="tenure()" (input)="setTenure(+$any($event.target).value)" [style.--fill]="fills().t" />
+            <div class="ticks"><span>{{ d.product.minTenureMonths }} mo</span><span>{{ d.product.maxTenureMonths }} mo</span></div>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="wc" class="strong">Co-applicant income</label>
+              <span class="val">{{ coIncome() | inr }}<span class="xs subtle">/mo</span></span>
+            </div>
+            <input id="wc" type="range" class="range" min="0" max="150000" step="1000"
+                   [value]="coIncome()" (input)="coIncome.set(+$any($event.target).value)" [style.--fill]="(coIncome() / 150000) * 100 + '%'" />
+            <div class="ticks"><span>None</span><span>₹1,50,000</span></div>
+          </div>
+          <div class="control">
+            <lf-emi-preview [amount]="amount()" [rate]="d.interestRate" [tenure]="tenure()" [income]="income() || null" />
+          </div>
+        </div>
+      </section>
+
+      <aside class="stack sticky-side">
+        <section class="card result" style="position:relative">
+          @if (updating()) { <span class="spinner updating" aria-label="Updating"></span> }
+          @if (result(); as r) {
+            @if (r.score !== null) {
+              <lf-score-gauge [score]="r.score" [band]="r.band" [size]="230" [showRange]="false" />
+              @if (r.scoreDelta !== null) {
+                <span class="delta" [class.up]="r.scoreDelta > 0" [class.down]="r.scoreDelta < 0">
+                  {{ r.scoreDelta > 0 ? '▲ +' : r.scoreDelta < 0 ? '▼ ' : '' }}{{ r.scoreDelta === 0 ? 'No change' : r.scoreDelta }}
+                  {{ r.scoreDelta !== 0 ? 'points vs. current' : '' }}
+                </span>
+              }
+            } @else {
+              <div class="small muted">Link a statement to simulate your FairScore.</div>
+            }
+            <div class="verdict" [class.ok]="r.eligible" [class.no]="!r.eligible">
+              <span class="icon filled">{{ r.eligible ? 'check_circle' : 'cancel' }}</span>
+              {{ r.eligible ? 'Within the affordability limit' : 'EMI too high for this income' }}
+            </div>
+            <div class="compare">
+              <div class="col"><div class="lbl">Your EMI</div><div class="strong tnum">{{ r.emi | inr }}</div></div>
+              <span class="subtle">vs</span>
+              <div class="col"><div class="lbl">Max allowed</div><div class="strong tnum">{{ r.maxAllowedEmi | inr }}</div></div>
+            </div>
+            <div class="xs subtle">EMI-to-income {{ r.emiToIncomeRatio | pct }} of {{ r.monthlyIncome | inr }}</div>
+          } @else {
+            <div class="skeleton circle" style="width:200px;height:110px"></div>
+          }
+        </section>
+        <button class="btn primary lg block" (click)="applyThis()" [disabled]="!result()?.eligible">
+          <span class="icon sm">send</span> Apply with these numbers
+        </button>
+        <a class="btn ghost block" [routerLink]="['/applications', d.id]">Back to {{ d.applicationNumber }}</a>
+      </aside>
+    </div>
+  } @else {
+    <div class="card">
+      <lf-empty icon="tune" title="Nothing to simulate yet" message="Create an application first. The simulator works from your real numbers.">
+        <a class="btn primary" routerLink="/apply">Start an application</a>
+      </lf-empty>
+    </div>
+  }
+</div>

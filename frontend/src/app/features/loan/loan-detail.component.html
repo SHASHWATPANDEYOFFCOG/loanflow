@@ -1,0 +1,307 @@
+<div class="page">
+  <a class="back-link" [routerLink]="backLink()"><span class="icon sm">arrow_back</span> {{ staff() ? 'Review queue' : 'My applications' }}</a>
+
+  @if (loading() && !detail()) {
+    <div class="skeleton title" style="width:30%;height:32px"></div>
+    <div class="grid grid-main-side mt-6"><div class="skeleton" style="height:420px"></div><div class="skeleton" style="height:420px"></div></div>
+  } @else if (notFound()) {
+    <div class="card">
+      <lf-empty icon="search_off" title="Application not found" message="It may not exist, or you may not have access to it.">
+        <a class="btn" [routerLink]="backLink()">Go back</a>
+      </lf-empty>
+    </div>
+  } @else if (detail(); as d) {
+    <!-- Header -->
+    <header class="detail-head">
+      <div class="grow">
+        <div class="row wrap">
+          <span class="mono subtle small">{{ d.applicationNumber }}</span>
+          <lf-status-badge [status]="d.status" />
+          @if (staff() && d.slaDueAt && d.status !== 'DISBURSED' && d.status !== 'REJECTED' && d.status !== 'DRAFT') {
+            <lf-sla-chip [due]="d.slaDueAt" [breached]="d.slaBreached" />
+          }
+          @if (d.requiresManagerApproval) {
+            <span class="badge violet plain"><span class="icon sm" style="font-size:14px">shield_person</span>Manager sign-off</span>
+          }
+        </div>
+        <h1 class="mt-2">{{ d.product.name }} · {{ d.amount | inr }}</h1>
+        <p class="muted mt-1">
+          @if (staff()) {
+            {{ d.applicant.fullName }} · {{ employment(d) }} · {{ d.tenureMonths | tenure }} at {{ d.interestRate }}%
+          } @else {
+            {{ statusHint(d.status) }}
+            @if (d.expectedDecisionAt && (d.status === 'SUBMITTED' || d.status === 'UNDER_REVIEW' || d.status === 'OFFICER_APPROVED')) {
+              · expected decision by <strong>{{ d.expectedDecisionAt | lfDate }}</strong>
+            }
+          }
+        </p>
+      </div>
+      <div class="head-stats">
+        <div><span class="lbl">EMI</span><span class="v tnum">{{ d.emi | inr }}</span></div>
+        <div><span class="lbl">FairScore</span><lf-band-badge [band]="d.fairScore?.band" [score]="d.fairScore?.score" /></div>
+        <div><span class="lbl">Officer</span><span class="v small">{{ d.assignedOfficer?.fullName ?? 'Unassigned' }}</span></div>
+      </div>
+    </header>
+
+    <!-- Progress -->
+    @if (d.status !== 'DRAFT') {
+      <ol class="progress-track" aria-label="Application progress">
+        @for (p of progress(); track p.label) {
+          <li [class]="p.state">
+            <span class="pt-dot">
+              @switch (p.state) {
+                @case ('done') { <span class="icon sm">check</span> }
+                @case ('rejected') { <span class="icon sm">close</span> }
+                @case ('current') { <span class="pulse"></span> }
+              }
+            </span>
+            <span class="pt-label">{{ p.state === 'rejected' ? 'Rejected' : p.label }}</span>
+          </li>
+        }
+      </ol>
+    }
+
+    @if (justSubmitted() && !staff()) {
+      <div class="alert success mt-4 animate-in">
+        <span class="icon filled">celebration</span>
+        <div class="grow">
+          <div class="alert-title">Application submitted</div>
+          A loan officer will pick it up shortly. You'll get a notification at every step.
+        </div>
+        <button class="btn ghost sm icon-only" (click)="justSubmitted.set(false)" aria-label="Dismiss"><span class="icon sm">close</span></button>
+      </div>
+    }
+
+    <div class="grid grid-main-side mt-6">
+      <div class="stack" style="min-width:0">
+        <!-- Applicant callouts -->
+        @if (!staff()) {
+          @if (d.status === 'REJECTED' && d.rejectionReason; as r) {
+            <section class="card reject-card animate-in">
+              <div class="row"><span class="icon-chip lg red"><span class="icon">info</span></span>
+                <div><h2>Why this wasn't approved</h2><div class="card-sub">Decided {{ d.decidedAt | relTime }}</div></div></div>
+              <p class="mt-4">{{ r.applicantFriendlyText }}</p>
+              <div class="tip mt-4"><span class="icon filled">lightbulb</span><div><strong>How to improve</strong><br />{{ r.improvementTip }}</div></div>
+            </section>
+          }
+          @if (d.status === 'MORE_INFO_REQUIRED' || d.status === 'DRAFT') {
+            <div class="alert warning">
+              <span class="icon filled">{{ d.status === 'DRAFT' ? 'edit_note' : 'help' }}</span>
+              <div class="grow">
+                <div class="alert-title">{{ d.status === 'DRAFT' ? 'This application is still a draft' : 'The officer needs more information' }}</div>
+                {{ d.status === 'DRAFT' ? 'Finish the remaining steps and submit.' : 'Read their comment in the activity log, update your application, then resubmit.' }}
+              </div>
+              <a class="btn sm" [routerLink]="['/apply', d.id]">{{ d.status === 'DRAFT' ? 'Continue' : 'Update & resubmit' }}</a>
+            </div>
+          }
+          @if (d.fairScore && (d.status === 'REJECTED' || (d.eligibility && !d.eligibility.eligible))) {
+            <section class="card">
+              <div class="card-header">
+                <div><h2><span class="icon" style="color:var(--lf-emerald-600)">route</span> Path to Yes</h2>
+                  <div class="card-sub">Three ways to make this loan affordable</div></div>
+              </div>
+              <div class="card-body"><lf-path-to-yes [applicationId]="d.id" [productId]="d.product.id" /></div>
+            </section>
+          }
+        }
+
+        <!-- Tabs -->
+        <section class="card">
+          <div class="tabs" role="tablist" style="padding: 0 12px">
+            <button role="tab" [class.active]="tab() === 'overview'" (click)="tab.set('overview')"><span class="icon sm">description</span> Overview</button>
+            <button role="tab" [class.active]="tab() === 'fairscore'" (click)="tab.set('fairscore')"><span class="icon sm">speed</span> FairScore</button>
+            <button role="tab" [class.active]="tab() === 'documents'" (click)="tab.set('documents')"><span class="icon sm">folder</span> Documents <span class="badge plain">{{ d.documents.length }}</span></button>
+            <button role="tab" [class.active]="tab() === 'activity'" (click)="tab.set('activity')"><span class="icon sm">history</span> Activity</button>
+          </div>
+
+          <div class="card-body tab-body">
+            @switch (tab()) {
+              @case ('overview') {
+                <div class="grid grid-2">
+                  <div>
+                    <h4 class="sec">Loan</h4>
+                    <dl class="kv">
+                      <dt>Product</dt><dd>{{ d.product.name }}</dd>
+                      <dt>Amount</dt><dd>{{ d.amount | inr }}</dd>
+                      <dt>Tenure</dt><dd>{{ d.tenureMonths }} months</dd>
+                      <dt>Interest rate</dt><dd>{{ d.interestRate }}% p.a.</dd>
+                      <dt>Monthly EMI</dt><dd class="strong">{{ d.emi | inr }}</dd>
+                      <dt>Purpose</dt><dd>{{ d.purpose || '—' }}</dd>
+                    </dl>
+                  </div>
+                  <div>
+                    <h4 class="sec">Applicant</h4>
+                    <dl class="kv">
+                      <dt>Name</dt><dd>{{ d.applicant.fullName }}</dd>
+                      @if (staff()) {
+                        <dt>Email</dt><dd class="truncate">{{ d.applicant.email }}</dd>
+                        <dt>Phone</dt><dd>{{ d.applicant.phone || '—' }}</dd>
+                      }
+                      <dt>Employment</dt><dd>{{ employment(d) }}</dd>
+                      <dt>Employer</dt><dd>{{ d.employerName || '—' }}</dd>
+                      <dt>Declared income</dt><dd>{{ d.applicant.monthlyIncome | inr }}</dd>
+                      <dt>Co-applicant</dt><dd>{{ d.coApplicantIncome ? (d.coApplicantIncome | inr) : '—' }}</dd>
+                    </dl>
+                  </div>
+                </div>
+
+                @if (d.eligibility; as e) {
+                  <hr class="divider" />
+                  <h4 class="sec">Affordability</h4>
+                  <div class="afford">
+                    <div class="afford-bar">
+                      <div class="progress" [class.green]="e.eligible" [class.red]="!e.eligible">
+                        <span [style.width.%]="e.emiToIncomeRatio * 100 > 100 ? 100 : e.emiToIncomeRatio * 100"></span>
+                      </div>
+                      <span class="limit" style="left:50%"><span>50% limit</span></span>
+                    </div>
+                    <div class="row-between small mt-2">
+                      <span>EMI {{ e.emi | inr }} is <strong>{{ e.emiToIncomeRatio | pct }}</strong> of {{ e.monthlyIncome | inr }}</span>
+                      <span class="badge" [class.green]="e.eligible" [class.red]="!e.eligible">{{ e.eligible ? 'Eligible' : 'Over limit' }}</span>
+                    </div>
+                    <div class="xs subtle mt-1">Risk indicator {{ e.riskScore }}/100 ({{ e.riskLevel }}). Income uses the statement average when available.</div>
+                  </div>
+                }
+
+                @if (staff() && categoryTotals().length) {
+                  <hr class="divider" />
+                  <h4 class="sec">Statement breakdown <span class="xs subtle">· {{ d.statement?.transactionCount }} transactions, {{ d.statement?.periodFrom | lfDate }} – {{ d.statement?.periodTo | lfDate }}</span></h4>
+                  <ul class="cats">
+                    @for (c of categoryTotals(); track c.key) {
+                      <li>
+                        <span class="c-label">{{ c.label }}</span>
+                        <span class="c-bar"><span [style.width.%]="c.pct" [class.inc]="c.income" [class.risk]="c.risky"></span></span>
+                        <span class="c-val tnum">{{ c.value | inr }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+              @case ('fairscore') {
+                @if (d.fairScore; as fs) {
+                  <lf-fairscore-panel [score]="fs" [audience]="staff() ? 'staff' : 'applicant'" />
+                } @else {
+                  <lf-empty icon="speed" title="No FairScore yet" [message]="staff() ? 'The applicant has not shared a bank statement. Decide on declared income or request more info.' : 'Link your bank account in the application to get your FairScore.'">
+                    @if (!staff() && (d.status === 'DRAFT' || d.status === 'MORE_INFO_REQUIRED')) { <a class="btn primary" [routerLink]="['/apply', d.id]">Add statement</a> }
+                  </lf-empty>
+                }
+              }
+              @case ('documents') {
+                @if (d.documents.length) {
+                  <ul class="docs">
+                    @for (doc of d.documents; track doc.id) {
+                      <li>
+                        <span class="icon-chip"><span class="icon sm">{{ doc.fileType.includes('pdf') ? 'picture_as_pdf' : 'image' }}</span></span>
+                        <div class="grow truncate"><div class="strong small truncate">{{ doc.fileName }}</div><div class="xs subtle">{{ fileSize(doc.fileSize) }} · {{ doc.uploadedAt | lfDateTime }}</div></div>
+                        <button class="btn ghost sm" (click)="download(doc.id, doc.fileName)"><span class="icon sm">download</span> Download</button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <lf-empty icon="folder_off" title="No documents" message="Nothing has been uploaded for this application." />
+                }
+                @if (d.statement; as st) {
+                  <div class="alert mt-4"><span class="icon filled">account_balance</span>
+                    <div>Bank statement: {{ st.source === 'ACCOUNT_AGGREGATOR' ? 'fetched via Account Aggregator' : st.fileName }} · {{ st.transactionCount }} transactions · {{ st.uploadedAt | relTime }}</div></div>
+                }
+              }
+              @case ('activity') {
+                <lf-timeline [history]="history()" />
+              }
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- Side -->
+      <aside class="stack sticky-side">
+        @if (staff()) {
+          <section class="card decision">
+            <div class="card-header"><h3><span class="icon sm">gavel</span> Decision</h3></div>
+            <div class="card-body">
+              @if (staffActions().length === 0) {
+                <p class="small muted">
+                  @switch (d.status) {
+                    @case ('DISBURSED') { This loan has been disbursed. No further action. }
+                    @case ('REJECTED') { This application was rejected. }
+                    @case ('MORE_INFO_REQUIRED') { Waiting for the applicant to respond. }
+                    @case ('DRAFT') { The applicant hasn't submitted yet. }
+                    @default { No actions available for your role at this stage. }
+                  }
+                </p>
+                @if (d.status === 'OFFICER_APPROVED' && auth.hasRole('LOAN_OFFICER')) {
+                  <div class="alert mt-2"><span class="icon filled">shield_person</span>
+                    <div>{{ d.requiresManagerApproval ? 'Above ₹10,00,000, so it needs manager sign-off before disbursal.' : 'Approved. A manager will disburse it next.' }}</div>
+                  </div>
+                }
+              } @else {
+                <div class="action-list">
+                  @for (a of staffActions(); track a) {
+                    <button class="btn block" [class]="'btn block ' + actionMeta[a].style" [class.pressed]="activeAction() === a"
+                            (click)="chooseAction(a)" [disabled]="acting()">
+                      <span class="icon sm">{{ actionMeta[a].icon }}</span> {{ actionMeta[a].label }}
+                    </button>
+                  }
+                </div>
+
+                @if (activeAction(); as a) {
+                  <div class="decision-form animate-in">
+                    @if (a === 'REJECT') {
+                      <div class="field">
+                        <label for="reason">Reason</label>
+                        <select id="reason" class="select" [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
+                          <option value="">Choose a reason…</option>
+                          @for (r of reasons(); track r.code) { <option [value]="r.code">{{ r.officerText }}</option> }
+                        </select>
+                        @if (selectedReason(); as r) {
+                          <span class="hint">Applicant will see: "{{ r.applicantFriendlyText }}"</span>
+                        }
+                      </div>
+                    }
+                    <div class="field mt-3">
+                      <label for="comment">Comment <span class="subtle">(required)</span></label>
+                      <textarea id="comment" class="textarea" rows="3" maxlength="1000" [value]="comment()" (input)="comment.set($any($event.target).value)"
+                                [placeholder]="a === 'REQUEST_INFO' ? 'What should the applicant provide?' : 'Why are you making this decision?'"></textarea>
+                    </div>
+                    @if (a === 'APPROVE' && d.requiresManagerApproval && auth.hasRole('LOAN_OFFICER')) {
+                      <div class="xs subtle mt-2">After your approval this goes to a manager for sign-off.</div>
+                    }
+                    <div class="row mt-3">
+                      <button class="btn ghost" (click)="activeAction.set(null)">Cancel</button>
+                      <button class="btn grow" [class]="'btn grow ' + (actionMeta[a].style || 'primary')" (click)="perform(a)" [disabled]="acting()">
+                        @if (acting()) { <span class="spinner"></span> } {{ actionMeta[a].confirm }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+              @if (actionError()) {
+                <div class="alert danger mt-3" role="alert"><span class="icon filled">error</span><div>{{ actionError() }}</div></div>
+              }
+            </div>
+          </section>
+
+          @if (d.fairScore; as fs) {
+            <section class="card pad-sm">
+              <div class="row-between"><span class="strong small">Model recommendation</span><lf-band-badge [band]="fs.band" [score]="fs.score" /></div>
+              <p class="xs muted mt-2">{{ fs.summary }}</p>
+              @if (fs.topNegative.length) {
+                <ul class="mini-factors">@for (f of fs.topNegative; track f.key) { <li class="neg">{{ f.reason }}</li> }</ul>
+              }
+              @if (fs.topPositive.length) {
+                <ul class="mini-factors">@for (f of fs.topPositive; track f.key) { <li class="pos">{{ f.reason }}</li> }</ul>
+              }
+            </section>
+          }
+        } @else if (actions().includes('SUBMIT') && d.status === 'MORE_INFO_REQUIRED') {
+          <a class="btn primary lg block" [routerLink]="['/apply', d.id]"><span class="icon sm">edit</span> Update &amp; resubmit</a>
+        }
+
+        <section class="card">
+          <div class="card-header"><h3><span class="icon sm">history</span> Timeline</h3></div>
+          <div class="card-body"><lf-timeline [history]="history()" /></div>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

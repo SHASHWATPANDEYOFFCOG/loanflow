@@ -1,0 +1,392 @@
+<div class="page">
+  <a class="back-link" routerLink="/applications"><span class="icon sm">arrow_back</span> My applications</a>
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">{{ detail()?.applicationNumber ?? 'New application' }}</div>
+      <h1>{{ detail()?.status === 'MORE_INFO_REQUIRED' ? 'Update your application' : 'Apply for a loan' }}</h1>
+      <p>Five quick steps. Your progress is saved as a draft, so you can come back any time.</p>
+    </div>
+    @if (appId() && editable()) {
+      <div class="actions">
+        <button class="btn" (click)="saveDraft()" [disabled]="saving()">
+          @if (saving()) { <span class="spinner"></span> } @else { <span class="icon sm">save</span> }
+          Save draft
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (detail()?.status === 'MORE_INFO_REQUIRED') {
+    <div class="alert warning mb-4">
+      <span class="icon filled">help</span>
+      <div>
+        <div class="alert-title">The loan officer asked for more information</div>
+        <div>Check the officer's comment on the application timeline, update the details or documents below, then resubmit.</div>
+      </div>
+    </div>
+  }
+
+  <!-- Stepper -->
+  <ol class="stepper" aria-label="Application steps">
+    @for (s of steps; track s.key; let i = $index) {
+      <li [class.active]="step() === i" [class.done]="step() > i">
+        <button type="button" (click)="goTo(i)" [attr.aria-current]="step() === i ? 'step' : null" [disabled]="loadingDraft() || (i >= 2 && !appId() && step() < 2)">
+          <span class="num">
+            @if (step() > i) { <span class="icon sm">check</span> } @else { {{ i + 1 }} }
+          </span>
+          <span class="lbl">{{ s.title }}</span>
+        </button>
+      </li>
+    }
+  </ol>
+
+  @if (loadingDraft()) {
+    <div class="card pad mt-6"><div class="skeleton title"></div><div class="skeleton block"></div></div>
+  } @else {
+    <div class="wizard grid grid-main-side mt-6">
+      <form class="card step-card" [formGroup]="form" (ngSubmit)="$event.preventDefault()" novalidate>
+        @switch (step()) {
+          <!-- STEP 1: LOAN -->
+          @case (0) {
+            <div class="step-body" data-testid="step-loan">
+              <h2>What would you like to borrow for?</h2>
+              <p class="muted small mt-1">Rates shown are indicative annual rates on a reducing balance.</p>
+              <div class="products stagger" role="radiogroup" aria-label="Loan product">
+                @for (p of products(); track p.id) {
+                  <button type="button" class="product" role="radio" [attr.aria-checked]="form.controls.productId.value === p.id"
+                          [class.selected]="form.controls.productId.value === p.id" (click)="selectProduct(p)" [attr.data-testid]="'product-' + p.id">
+                    <span class="icon-chip lg"><span class="icon">{{ productIcon(p) }}</span></span>
+                    <span class="p-name">{{ p.name }}</span>
+                    <span class="p-rate">{{ p.interestRate }}% p.a.</span>
+                    <span class="p-range">{{ p.minAmount | inr }} – {{ p.maxAmount | inr }}</span>
+                    <span class="check-mark icon filled">check_circle</span>
+                  </button>
+                }
+              </div>
+
+              @if (selectedProduct(); as p) {
+                <div class="sliders animate-in">
+                  <div class="field">
+                    <label for="amount">Loan amount <span class="val tnum">{{ form.controls.amount.value | inr }}</span></label>
+                    <input type="range" class="range" [min]="p.minAmount" [max]="p.maxAmount" [step]="amountStep(p)"
+                           formControlName="amount" [style.--fill]="amountFill()" aria-label="Loan amount slider" />
+                    <div class="input-group">
+                      <span class="prefix">₹</span>
+                      <input id="amount" class="input has-prefix" type="number" formControlName="amount" [min]="p.minAmount" [max]="p.maxAmount" data-testid="amount-input" />
+                    </div>
+                    <span class="hint">Between {{ p.minAmount | inr }} and {{ p.maxAmount | inr }}</span>
+                  </div>
+                  <div class="field">
+                    <label for="tenure">Tenure <span class="val tnum">{{ form.controls.tenureMonths.value | tenure }}</span></label>
+                    <input type="range" class="range" [min]="p.minTenureMonths" [max]="p.maxTenureMonths" step="6"
+                           formControlName="tenureMonths" [style.--fill]="tenureFill()" aria-label="Tenure slider" />
+                    <div class="input-group">
+                      <input id="tenure" class="input has-suffix" type="number" formControlName="tenureMonths" [min]="p.minTenureMonths" [max]="p.maxTenureMonths" />
+                      <span class="suffix">months</span>
+                    </div>
+                    <span class="hint">{{ p.minTenureMonths }}–{{ p.maxTenureMonths }} months</span>
+                  </div>
+                  <div class="field span-2">
+                    <label for="purpose">Purpose <span class="subtle">(optional)</span></label>
+                    <textarea id="purpose" class="textarea" formControlName="purpose" rows="2" maxlength="500"
+                              placeholder="e.g. Buying a second-hand car for daily commute"></textarea>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- STEP 2: ABOUT YOU -->
+          @case (1) {
+            <div class="step-body" data-testid="step-you">
+              <h2>How do you earn?</h2>
+              <p class="muted small mt-1">We assess income from your bank statement, so irregular or gig income counts too.</p>
+              <div class="employment stagger" role="radiogroup" aria-label="Employment type">
+                @for (e of employmentTypes; track e[0]) {
+                  <button type="button" class="chip-opt" role="radio" [attr.aria-checked]="form.controls.employmentType.value === e[0]"
+                          [class.selected]="form.controls.employmentType.value === e[0]"
+                          (click)="form.controls.employmentType.setValue(e[0])">{{ e[1] }}</button>
+                }
+              </div>
+              <div class="form-grid mt-6">
+                <div class="field">
+                  <label for="employer">{{ form.controls.employmentType.value === 'GIG_WORKER' ? 'Platform(s)' : 'Employer / business' }} <span class="subtle">(optional)</span></label>
+                  <input id="employer" class="input" formControlName="employerName"
+                         [placeholder]="form.controls.employmentType.value === 'GIG_WORKER' ? 'e.g. Swiggy, Zomato' : 'e.g. Infosys Ltd'" />
+                </div>
+                <div class="field">
+                  <label for="income">Monthly income</label>
+                  <div class="input-group">
+                    <span class="prefix">₹</span>
+                    <input id="income" class="input has-prefix" type="number" min="0" step="1000" formControlName="monthlyIncome" data-testid="income-input" />
+                  </div>
+                  <span class="hint">Average take-home over recent months</span>
+                </div>
+                <div class="field span-2">
+                  <label for="co">Co-applicant monthly income <span class="subtle">(optional)</span></label>
+                  <div class="input-group">
+                    <span class="prefix">₹</span>
+                    <input id="co" class="input has-prefix" type="number" min="0" step="1000" formControlName="coApplicantIncome" />
+                  </div>
+                  <span class="hint">A spouse or parent applying with you. Their income is added when checking affordability.</span>
+                </div>
+              </div>
+
+              @if (eligibility(); as e) {
+                <div class="alert mt-6 animate-in" [class.success]="e.eligible" [class.warning]="!e.eligible">
+                  <span class="icon filled">{{ e.eligible ? 'verified' : 'info' }}</span>
+                  <div>
+                    <div class="alert-title">{{ e.eligible ? 'Looks affordable' : 'This EMI may be too high' }}</div>
+                    <div>{{ e.message }}. Risk indicator: <strong>{{ e.riskLevel | lowercase }}</strong>.</div>
+                    @if (!e.eligible) {
+                      <div class="mt-1">You can still apply. After you link your statement, Path to Yes will show options that fit.</div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- STEP 3: STATEMENT -->
+          @case (2) {
+            <div class="step-body" data-testid="step-statement">
+              <h2>Share six months of bank statement</h2>
+              <p class="muted small mt-1">FairScore reads cash flow (income regularity, bills, savings, bounces), not your gender, religion, caste, age or location.</p>
+
+              @if (fairScore(); as fs) {
+                <div class="score-ready animate-in">
+                  <lf-score-gauge [score]="fs.score" [band]="fs.band" [size]="200" />
+                  <div class="grow">
+                    <div class="row wrap"><h3>Your FairScore is ready</h3><lf-band-badge [band]="fs.band" /></div>
+                    <p class="muted small mt-1">{{ fs.summary }}</p>
+                    @if (detail()?.statement; as st) {
+                      <div class="xs subtle mt-2">
+                        <span class="icon sm" style="vertical-align:-4px">{{ st.source === 'ACCOUNT_AGGREGATOR' ? 'link' : 'description' }}</span>
+                        {{ st.transactionCount }} transactions · {{ st.source === 'ACCOUNT_AGGREGATOR' ? 'via Account Aggregator' : st.fileName }}
+                      </div>
+                    }
+                    <div class="mt-4"><lf-factor-list [factors]="fs.topPositive.concat(fs.topNegative)" [compact]="true" /></div>
+                  </div>
+                </div>
+                <div class="replace">
+                  <span class="small muted">Want to use a different statement?</span>
+                  <label class="btn sm">
+                    <span class="icon sm">upload</span> Upload CSV
+                    <input type="file" accept=".csv,text/csv" hidden (change)="onStatementFile($event)" />
+                  </label>
+                </div>
+              } @else {
+                <div class="sources">
+                  <!-- Account Aggregator -->
+                  <div class="source card" [class.selected]="aaPhase() !== 'idle'">
+                    <div class="row">
+                      <span class="icon-chip lg green"><span class="icon">link</span></span>
+                      <div class="grow">
+                        <h3>Link via Account Aggregator <span class="badge green plain">Recommended</span></h3>
+                        <p class="small muted">Consent-based, read-only fetch in seconds. Nothing to download.</p>
+                      </div>
+                    </div>
+
+                    @switch (aaPhase()) {
+                      @case ('idle') {
+                        <button type="button" class="btn success mt-4" (click)="startConsent()"><span class="icon sm">bolt</span> Link my bank account</button>
+                      }
+                      @case ('consent') {
+                        <div class="consent animate-in">
+                          <div class="consent-head"><span class="icon filled">shield_lock</span> Consent request from LoanFlow</div>
+                          <dl class="kv">
+                            <dt>Purpose</dt><dd>Loan underwriting</dd>
+                            <dt>Data</dt><dd>Account statement (transactions)</dd>
+                            <dt>Period</dt><dd>Last 6 months</dd>
+                            <dt>Frequency</dt><dd>One-time fetch</dd>
+                            <dt>Expires</dt><dd>After this application</dd>
+                          </dl>
+                          <div class="field mt-4">
+                            <label for="aa">Account handle</label>
+                            <input id="aa" class="input" [value]="aaHandle()" (input)="aaHandle.set($any($event.target).value)" placeholder="e.g. priya" />
+                            <span class="hint">Demo accounts: <code>priya</code>, <code>arjun</code>, <code>karthik</code></span>
+                          </div>
+                          <div class="row mt-4">
+                            <button type="button" class="btn ghost" (click)="aaPhase.set('idle')">Cancel</button>
+                            <button type="button" class="btn success grow" (click)="approveConsent()" [disabled]="!aaHandle().trim()">
+                              <span class="icon sm">check</span> Approve &amp; fetch
+                            </button>
+                          </div>
+                        </div>
+                      }
+                      @case ('fetching') {
+                        <ol class="fetch-steps animate-in" aria-live="polite">
+                          @for (label of ['Consent approved', 'Fetching 6 months of transactions', 'Categorising income, bills and spends', 'Computing FairScore']; track label; let i = $index) {
+                            <li [class.done]="aaProgress() > i" [class.active]="aaProgress() === i">
+                              <span class="fs-dot">
+                                @if (aaProgress() > i) { <span class="icon sm">check</span> } @else if (aaProgress() === i) { <span class="spinner"></span> }
+                              </span>
+                              {{ label }}
+                            </li>
+                          }
+                        </ol>
+                      }
+                    }
+                  </div>
+
+                  <!-- Upload -->
+                  <div class="source card">
+                    <div class="row">
+                      <span class="icon-chip lg"><span class="icon">upload_file</span></span>
+                      <div class="grow">
+                        <h3>Upload a CSV statement</h3>
+                        <p class="small muted">Columns: Date, Description, Debit, Credit, Balance. Max 5 MB.</p>
+                      </div>
+                    </div>
+                    <label class="dropzone mt-4" [class.over]="dragOver() === 'statement'"
+                           (dragover)="onDragOver($event, 'statement')" (dragleave)="dragOver.set(null)" (drop)="onDrop($event, 'statement')">
+                      @if (uploadingStatement()) {
+                        <span class="spinner"></span><span>Analysing your statement…</span>
+                      } @else {
+                        <span class="icon lg">cloud_upload</span>
+                        <span><strong>Drop your CSV here</strong> or click to browse</span>
+                      }
+                      <input type="file" accept=".csv,text/csv" hidden (change)="onStatementFile($event)" [disabled]="uploadingStatement()" />
+                    </label>
+                    @if (statementErrors().length) {
+                      <div class="alert danger mt-4">
+                        <span class="icon filled">error</span>
+                        <div>
+                          <div class="alert-title">We couldn't use that file</div>
+                          <ul class="errs">@for (e of statementErrors(); track $index) { <li>{{ e }}</li> }</ul>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+                <p class="xs subtle mt-4">No statement? You can continue. The officer will rely on your declared income, which may slow the decision.</p>
+              }
+            </div>
+          }
+
+          <!-- STEP 4: DOCUMENTS -->
+          @case (3) {
+            <div class="step-body" data-testid="step-documents">
+              <h2>Supporting documents</h2>
+              <p class="muted small mt-1">Optional but speeds things up: ID proof, address proof, salary slips or payout summaries. PDF, JPG or PNG up to 5 MB.</p>
+              <label class="dropzone tall mt-4" [class.over]="dragOver() === 'doc'"
+                     (dragover)="onDragOver($event, 'doc')" (dragleave)="dragOver.set(null)" (drop)="onDrop($event, 'doc')">
+                @if (uploadingDoc()) {
+                  <span class="spinner"></span><span>Uploading…</span>
+                } @else {
+                  <span class="icon xl">upload_file</span>
+                  <span><strong>Drop a file here</strong> or click to browse</span>
+                  <span class="xs subtle">PDF · JPG · PNG · max 5 MB</span>
+                }
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden (change)="onDocFile($event)" [disabled]="uploadingDoc()" />
+              </label>
+              @if (documents().length) {
+                <ul class="docs stagger">
+                  @for (d of documents(); track d.id) {
+                    <li>
+                      <span class="icon-chip"><span class="icon sm">{{ d.fileType.includes('pdf') ? 'picture_as_pdf' : 'image' }}</span></span>
+                      <div class="grow truncate"><div class="strong small truncate">{{ d.fileName }}</div><div class="xs subtle">{{ fileSize(d.fileSize) }}</div></div>
+                      <span class="icon sm success-text filled">check_circle</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <!-- STEP 5: REVIEW -->
+          @case (4) {
+            <div class="step-body" data-testid="step-review">
+              <h2>Review and submit</h2>
+              <p class="muted small mt-1">Check everything once. You can't edit after submitting unless the officer asks for more information.</p>
+              <div class="review-grid">
+                <div class="review-block">
+                  <div class="rb-head"><h4>Loan</h4><button type="button" class="btn ghost sm" (click)="goTo(0)">Edit</button></div>
+                  <dl class="kv">
+                    <dt>Product</dt><dd>{{ selectedProduct()?.name }}</dd>
+                    <dt>Amount</dt><dd>{{ form.controls.amount.value | inr }}</dd>
+                    <dt>Tenure</dt><dd>{{ form.controls.tenureMonths.value }} months</dd>
+                    <dt>Rate</dt><dd>{{ rate() }}% p.a.</dd>
+                    <dt>EMI</dt><dd class="strong">{{ emi() | inr }}</dd>
+                  </dl>
+                </div>
+                <div class="review-block">
+                  <div class="rb-head"><h4>You</h4><button type="button" class="btn ghost sm" (click)="goTo(1)">Edit</button></div>
+                  <dl class="kv">
+                    <dt>Employment</dt><dd>{{ employmentLabel(form.controls.employmentType.value) }}</dd>
+                    <dt>Monthly income</dt><dd>{{ form.controls.monthlyIncome.value | inr }}</dd>
+                    <dt>Co-applicant</dt><dd>{{ form.controls.coApplicantIncome.value ? (form.controls.coApplicantIncome.value | inr) : '—' }}</dd>
+                    <dt>Documents</dt><dd>{{ documents().length }} uploaded</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="review-block mt-4">
+                <div class="rb-head"><h4>FairScore</h4><button type="button" class="btn ghost sm" (click)="goTo(2)">{{ fairScore() ? 'Change' : 'Add statement' }}</button></div>
+                @if (fairScore(); as fs) {
+                  <div class="row"><lf-band-badge [band]="fs.band" [score]="fs.score" /><span class="small muted">{{ fs.summary }}</span></div>
+                } @else {
+                  <div class="small warning-text">No statement linked. Adding one usually leads to a faster, fairer decision.</div>
+                }
+              </div>
+              <label class="check mt-6">
+                <input type="checkbox" [checked]="consentGiven()" (change)="consentGiven.set($any($event.target).checked); stepError.set(null)" data-testid="consent" />
+                <span>I confirm the details are true and authorise LoanFlow to use my statement to assess this application.</span>
+              </label>
+            </div>
+          }
+        }
+
+        @if (stepError()) {
+          <div class="alert danger step-error" role="alert" data-testid="step-error">
+            <span class="icon filled">error</span><div>{{ stepError() }}</div>
+          </div>
+        }
+
+        <div class="step-actions">
+          @if (step() > 0) {
+            <button type="button" class="btn ghost" (click)="back()"><span class="icon sm">arrow_back</span> Back</button>
+          }
+          <span class="grow"></span>
+          <span class="xs subtle hide-sm">Step {{ step() + 1 }} of {{ steps.length }}</span>
+          @if (step() < 4) {
+            <button type="button" class="btn primary" (click)="next()" [disabled]="saving()" data-testid="next">
+              @if (saving()) { <span class="spinner"></span> Saving… } @else {
+                {{ step() === 2 && !fairScore() ? 'Skip for now' : 'Continue' }} <span class="icon sm">arrow_forward</span>
+              }
+            </button>
+          } @else {
+            <button type="button" class="btn success lg" (click)="submit()" [disabled]="submitting() || !editable()" data-testid="submit">
+              @if (submitting()) { <span class="spinner"></span> Submitting… } @else { <span class="icon sm">send</span> Submit application }
+            </button>
+          }
+        </div>
+      </form>
+
+      <!-- Side: live summary -->
+      <aside class="stack sticky-side">
+        <div class="card pad">
+          <h3 class="row"><span class="icon sm">calculate</span> Your EMI</h3>
+          <div class="mt-4">
+            <lf-emi-preview [amount]="form.controls.amount.value" [rate]="rate()" [tenure]="form.controls.tenureMonths.value"
+                            [income]="totalIncome() || null" [compact]="true" />
+          </div>
+        </div>
+        @if (eligibility(); as e) {
+          <div class="card pad-sm">
+            <div class="row-between small">
+              <span class="muted">Max affordable EMI</span><strong class="tnum">{{ e.maxAllowedEmi | inr }}</strong>
+            </div>
+            <div class="progress mt-2" [class.green]="e.eligible" [class.red]="!e.eligible">
+              <span [style.width.%]="(e.emiToIncomeRatio / 0.6) * 100 > 100 ? 100 : (e.emiToIncomeRatio / 0.6) * 100"></span>
+            </div>
+            <div class="xs subtle mt-2">EMI-to-income {{ e.emiToIncomeRatio | pct }} · limit 50%</div>
+          </div>
+        }
+        <div class="card pad-sm tip">
+          <span class="icon filled">lightbulb</span>
+          <span class="small">Gig and freelance income counts. Six months of regular payouts can score as well as a salary.</span>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

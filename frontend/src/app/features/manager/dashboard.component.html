@@ -1,0 +1,97 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Branch performance</div>
+      <h1>Manager dashboard</h1>
+      <p>Volumes, approvals, turnaround and SLA health across the portfolio. Cached for 5 minutes and refreshed on every decision.</p>
+    </div>
+    <div class="actions">
+      @if (stats(); as s) { <span class="xs subtle" style="align-self:center">Updated {{ s.generatedAt | lfDateTime }}</span> }
+      <button class="btn" (click)="load()" [disabled]="loading()"><span class="icon sm">refresh</span> Refresh</button>
+      <a class="btn primary" routerLink="/review"><span class="icon sm">inbox</span> Review queue</a>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert danger"><span class="icon filled">error</span><div>Could not load dashboard statistics. <button class="btn ghost sm" (click)="load()">Retry</button></div></div>
+  }
+
+  @if (loading() && !stats()) {
+    <div class="kpis">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height:118px"></div> }</div>
+    <div class="charts mt-6"><div class="skeleton" style="height:340px"></div><div class="skeleton" style="height:340px"></div></div>
+  } @else if (stats(); as s) {
+    <div class="kpis stagger">
+      <div class="card kpi hero-kpi stat">
+        <span class="stat-label"><span class="icon sm">payments</span> Approved this month</span>
+        <span class="stat-value">{{ s.approvedAmountThisMonth | inrCompact }}</span>
+        <span class="stat-foot">{{ s.totalApplications }} applications all-time</span>
+      </div>
+      <div class="card kpi stat">
+        <span class="stat-label"><span class="icon-chip green"><span class="icon sm">trending_up</span></span> Approval rate</span>
+        <span class="stat-value">{{ s.approvalRate | number: '1.0-1' }}%</span>
+        <span class="stat-foot">Of decided applications</span>
+      </div>
+      <div class="card kpi stat">
+        <span class="stat-label"><span class="icon-chip violet"><span class="icon sm">schedule</span></span> Avg. processing</span>
+        <span class="stat-value">{{ s.avgProcessingHours | hours }}</span>
+        <span class="stat-foot">Submit → decision</span>
+      </div>
+      <a class="card kpi stat hoverable" [class.alert-kpi]="s.slaBreaches > 0" routerLink="/sla" style="text-decoration:none;color:inherit">
+        <span class="stat-label"><span class="icon-chip red"><span class="icon sm">alarm</span></span> SLA breaches</span>
+        <span class="stat-value" [class.danger-text]="s.slaBreaches > 0">{{ s.slaBreaches }}</span>
+        <span class="stat-foot">{{ s.inReview }} in review · {{ s.pendingManagerApprovals }} awaiting manager</span>
+      </a>
+    </div>
+
+    <div class="charts mt-6">
+      <section class="card">
+        <div class="card-header"><div><h2>Applications per month</h2><div class="card-sub">Submitted vs decisions, last 12 months</div></div></div>
+        <div class="card-body">
+          @if (monthly(); as data) { <div class="chart-box"><canvas baseChart type="bar" [data]="data" [options]="barOptions"></canvas></div> }
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><div><h2>Approved amount by product</h2><div class="card-sub">Disbursed + approved</div></div></div>
+        <div class="card-body">
+          @if (byProduct(); as data) { <div class="chart-box"><canvas baseChart type="doughnut" [data]="data" [options]="doughnutOptions"></canvas></div> }
+        </div>
+      </section>
+    </div>
+
+    <div class="charts mt-6">
+      <section class="card">
+        <div class="card-header"><div><h2>Average time in each stage</h2><div class="card-sub">Actual vs SLA limit; red means over the limit</div></div></div>
+        <div class="card-body">
+          @if (stageTimes(); as data) { <div class="chart-box"><canvas baseChart type="bar" [data]="data" [options]="stageOptions"></canvas></div> }
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><div><h2>Pipeline by status</h2><div class="card-sub">All applications</div></div></div>
+        <div class="card-body">
+          @if (statusMix(); as data) { <div class="chart-box"><canvas baseChart type="bar" [data]="data" [options]="hBarOptions"></canvas></div> }
+        </div>
+      </section>
+    </div>
+
+    <section class="card mt-6">
+      <div class="card-header"><div><h2>Officer workload</h2><div class="card-sub">Active applications and SLA breaches per officer</div></div></div>
+      <div class="table-wrap mt-4">
+        <table class="table workload">
+          <thead><tr><th>Officer</th><th>Active</th><th style="width:40%">Load</th><th class="right">Breached</th></tr></thead>
+          <tbody>
+            @for (o of s.officerWorkload; track o.officerId) {
+              <tr>
+                <td class="cell-title">{{ o.name }}</td>
+                <td class="tnum">{{ o.active }}</td>
+                <td><div class="bar"><span [style.width.%]="(o.active / maxWorkload()) * 100"></span></div></td>
+                <td class="right"><span class="badge" [class.red]="o.breached > 0" [class.green]="o.breached === 0">{{ o.breached }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="subtle small">No officers yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

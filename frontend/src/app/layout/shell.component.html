@@ -1,0 +1,142 @@
+<div class="shell" [class.open]="sidebarOpen()">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" [routerLink]="auth.home()">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M18 16v32h22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 34l6-6 5 5 8-9" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>LoanFlow</strong>
+        <small>Fair lending, faster</small>
+      </span>
+    </a>
+
+    <nav>
+      @for (section of nav(); track section.title) {
+        <div class="nav-section">
+          <div class="nav-title">{{ section.title }}</div>
+          @for (item of section.items; track item.link) {
+            <a
+              class="nav-link"
+              [routerLink]="item.link"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
+              #rla="routerLinkActive"
+              [attr.aria-current]="rla.isActive ? 'page' : null"
+            >
+              <span class="icon" [class.filled]="rla.isActive">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (auth.hasRole('APPLICANT')) {
+      <div class="side-card">
+        <span class="icon filled">verified_user</span>
+        <div>
+          <strong>Fair by design</strong>
+          <p>FairScore never uses gender, religion, caste, age or location.</p>
+        </div>
+      </div>
+    }
+
+    <div class="side-user">
+      <span class="avatar">{{ auth.initials() }}</span>
+      <div class="grow">
+        <div class="truncate strong small">{{ auth.user()?.fullName }}</div>
+        <div class="xs subtle">{{ roleLabel() }}</div>
+      </div>
+      <button class="btn ghost icon-only sm" (click)="logout()" matTooltip="Sign out" aria-label="Sign out">
+        <span class="icon sm">logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <button class="scrim" aria-label="Close menu" (click)="sidebarOpen.set(false)"></button>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost icon-only menu-btn" (click)="sidebarOpen.set(true)" aria-label="Open menu">
+        <span class="icon">menu</span>
+      </button>
+
+      <div class="greeting hide-sm">
+        <span class="subtle small">Signed in as</span>
+        <span class="strong small">{{ roleLabel() }}</span>
+      </div>
+
+      <div class="top-actions">
+        @if (auth.hasRole('APPLICANT')) {
+          <a class="btn primary sm hide-sm" routerLink="/apply">
+            <span class="icon sm">add</span> New application
+          </a>
+        }
+
+        <button
+          class="btn ghost icon-only bell"
+          [matMenuTriggerFor]="notifMenu"
+          (menuOpened)="loadRecent()"
+          [attr.aria-label]="'Notifications, ' + notifications.unread() + ' unread'"
+        >
+          <span class="icon">notifications</span>
+          @if (notifications.unread() > 0) {
+            <span class="dot-count">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}</span>
+          }
+        </button>
+
+        <button class="user-btn" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+          <span class="avatar sm">{{ auth.initials() }}</span>
+          <span class="hide-sm small strong">{{ auth.firstName() }}</span>
+          <span class="icon sm subtle hide-sm">expand_more</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content" id="main">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<mat-menu #notifMenu="matMenu" xPosition="before" class="lf-menu notif-menu">
+  <div class="menu-head" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+    <strong>Notifications</strong>
+    @if (notifications.unread() > 0) {
+      <button class="btn ghost sm" (click)="markAllRead()">Mark all read</button>
+    }
+  </div>
+  @if (loadingNotifications() && recent().length === 0) {
+    <div class="menu-empty"><span class="spinner"></span></div>
+  } @else {
+    @for (n of recent(); track n.id) {
+      <button mat-menu-item class="notif" [class.unread]="!n.read" (click)="openNotification(n)">
+        <span class="notif-dot"></span>
+        <span class="notif-body">
+          <span class="notif-title">{{ n.title }}</span>
+          <span class="notif-msg">{{ n.message }}</span>
+          <span class="notif-time">{{ n.createdAt | relTime }}</span>
+        </span>
+      </button>
+    } @empty {
+      <div class="menu-empty">
+        <span class="icon">notifications_off</span>
+        <span>You're all caught up</span>
+      </div>
+    }
+  }
+  <a class="menu-foot" routerLink="/notifications">View all notifications</a>
+</mat-menu>
+
+<mat-menu #userMenu="matMenu" xPosition="before" class="lf-menu">
+  <div class="menu-user" role="presentation">
+    <span class="avatar">{{ auth.initials() }}</span>
+    <div>
+      <div class="strong small">{{ auth.user()?.fullName }}</div>
+      <div class="xs subtle">{{ auth.user()?.email }}</div>
+    </div>
+  </div>
+  <a mat-menu-item routerLink="/profile"><span class="icon sm menu-icon">person</span> Profile</a>
+  <a mat-menu-item routerLink="/notifications"><span class="icon sm menu-icon">notifications</span> Notifications</a>
+  <button mat-menu-item (click)="logout()"><span class="icon sm menu-icon">logout</span> Sign out</button>
+</mat-menu>

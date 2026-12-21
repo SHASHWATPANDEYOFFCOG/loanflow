@@ -1,0 +1,145 @@
+<div class="page">
+  <section class="hero-card hero">
+    <div>
+      <div class="xs strong" style="letter-spacing:.08em;text-transform:uppercase;color:#7EA2FF">Applicant overview</div>
+      <h1 class="mt-2">{{ greeting() }}, {{ auth.firstName() }}</h1>
+      @if (summary(); as s) {
+        @if (s.total === 0) {
+          <p class="muted">Start your first application. It takes about 5 minutes, and you'll see your FairScore instantly.</p>
+        } @else if (s.nextExpectedDecisionAt) {
+          <p class="muted">
+            Your application <strong style="color:#fff">{{ s.nextExpectedApplicationNumber }}</strong> should get a decision by
+            <strong style="color:#fff">{{ s.nextExpectedDecisionAt | lfDate }}</strong> ({{ s.nextExpectedDecisionAt | relTime }}).
+          </p>
+        } @else {
+          <p class="muted">Here's where your loans stand today.</p>
+        }
+      } @else {
+        <p class="muted">Loading your loans…</p>
+      }
+      <div class="actions">
+        <a class="btn primary lg" routerLink="/apply"><span class="icon">add</span> New application</a>
+        <a class="btn lg" routerLink="/what-if"><span class="icon">tune</span> Try what-if</a>
+      </div>
+    </div>
+
+    @if (summary()?.latestFairScore; as score) {
+      <a class="gauge-box" [routerLink]="['/fairscore']" [queryParams]="{ app: summary()?.latestScoredApplicationId }" style="text-decoration:none">
+        <lf-score-gauge [score]="score" [band]="summary()?.latestBand ?? null" [size]="220" />
+        <div class="cap">Your latest FairScore · tap for details</div>
+      </a>
+    } @else if (!loading()) {
+      <div class="no-score">
+        <span class="icon">speed</span>
+        <div class="strong mt-2">No FairScore yet</div>
+        <div class="small muted mt-1">Link your bank account in the application to get one in seconds.</div>
+      </div>
+    }
+  </section>
+
+  @if (loading()) {
+    <div class="grid grid-4 mt-6">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <lf-skeleton [lines]="1" />
+      }
+    </div>
+  } @else if (summary(); as s) {
+    <div class="grid grid-4 mt-6 stagger">
+      <div class="card stat">
+        <span class="stat-label"><span class="icon-chip"><span class="icon sm">folder_open</span></span>Applications</span>
+        <span class="stat-value">{{ s.total }}</span>
+        <span class="stat-foot">{{ s.drafts }} draft{{ s.drafts === 1 ? '' : 's' }}</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label"><span class="icon-chip violet"><span class="icon sm">hourglass_top</span></span>In progress</span>
+        <span class="stat-value">{{ s.inProgress }}</span>
+        <span class="stat-foot">With the bank right now</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label"><span class="icon-chip green"><span class="icon sm">task_alt</span></span>Approved</span>
+        <span class="stat-value">{{ s.approvedAmount | inrCompact }}</span>
+        <span class="stat-foot">{{ s.approved }} loan{{ s.approved === 1 ? '' : 's' }} approved</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label"><span class="icon-chip red"><span class="icon sm">block</span></span>Not approved</span>
+        <span class="stat-value">{{ s.rejected }}</span>
+        <span class="stat-foot">{{ s.rejected ? 'See Path to Yes for next steps' : 'Nothing to worry about' }}</span>
+      </div>
+    </div>
+  }
+
+  @if (drafts().length) {
+    <div class="alert warning mt-6 animate-in">
+      <span class="icon filled">edit_note</span>
+      <div class="grow">
+        <div class="alert-title">You have {{ drafts().length }} application{{ drafts().length === 1 ? '' : 's' }} waiting on you</div>
+        <div>{{ drafts()[0].applicationNumber }} · {{ drafts()[0].productName }} for {{ drafts()[0].amount | inr }}. {{ hint(drafts()[0]) }}.</div>
+      </div>
+      <a class="btn sm" [routerLink]="link(drafts()[0])">Continue</a>
+    </div>
+  }
+
+  <div class="grid grid-main-side mt-6">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Recent applications</h2>
+          <div class="card-sub">Your latest five</div>
+        </div>
+        <a class="btn ghost sm" routerLink="/applications">View all <span class="icon sm">arrow_forward</span></a>
+      </div>
+      <div class="mt-4">
+        @for (a of recent(); track a.id) {
+          <a class="app-row" [routerLink]="link(a)">
+            <div class="truncate">
+              <div class="num">{{ a.productName }} · {{ a.amount | inr }}</div>
+              <div class="xs subtle">{{ a.applicationNumber }} · {{ a.tenureMonths | tenure }} · {{ a.createdAt | relTime }}</div>
+            </div>
+            <div class="hide-md"><lf-band-badge [band]="a.fairScoreBand" [score]="a.fairScore" /></div>
+            <lf-status-badge [status]="a.status" />
+            <span class="icon sm subtle hide-md">chevron_right</span>
+          </a>
+        } @empty {
+          @if (!loading()) {
+            <lf-empty icon="note_add" title="No applications yet" message="Apply for a home, car, personal or education loan and track it here.">
+              <a class="btn primary" routerLink="/apply">Start an application</a>
+            </lf-empty>
+          }
+        }
+      </div>
+    </section>
+
+    <aside class="stack">
+      <a class="card hoverable quick" routerLink="/fairscore">
+        <span class="icon-chip lg"><span class="icon">speed</span></span>
+        <div>
+          <h3>Understand your FairScore</h3>
+          <p>See every factor that moved your score, in plain language.</p>
+        </div>
+        <span class="icon go">chevron_right</span>
+      </a>
+      <a class="card hoverable quick" routerLink="/what-if">
+        <span class="icon-chip lg violet"><span class="icon">tune</span></span>
+        <div>
+          <h3>What-if simulator</h3>
+          <p>Slide amount and tenure to see EMI and score change live.</p>
+        </div>
+        <span class="icon go">chevron_right</span>
+      </a>
+      <a class="card hoverable quick" routerLink="/applications">
+        <span class="icon-chip lg green"><span class="icon">route</span></span>
+        <div>
+          <h3>Path to Yes</h3>
+          <p>Not approved? Open the application to see three ways to get there.</p>
+        </div>
+        <span class="icon go">chevron_right</span>
+      </a>
+      @if (bandMeta(); as b) {
+        <div class="card pad-sm small muted">
+          <span class="strong" [style.color]="b.color">{{ b.label }}</span> means a score in the {{ b.range }} range.
+          Scores run from 300 to 900.
+        </div>
+      }
+    </aside>
+  </div>
+</div>

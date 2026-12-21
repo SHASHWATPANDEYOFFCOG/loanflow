@@ -1,0 +1,110 @@
+// LoanFlow design tokens. Light-first, calm fintech palette: navy for trust,
+// emerald for approval, amber for attention, red for risk.
+:root {
+  // Brand
+  --lf-navy-950: #071426;
+  --lf-navy-900: #0B1F3A;
+  --lf-navy-800: #12305A;
+  --lf-navy-700: #1A4178;
+  --lf-blue-600: #1E4FD8;
+  --lf-blue-500: #2F66F3;
+  --lf-blue-100: #E3EBFF;
+  --lf-blue-50: #F1F5FF;
+
+  // Semantic
+  --lf-emerald-700: #047857;
+  --lf-emerald-600: #059669;
+  --lf-emerald-500: #10B981;
+  --lf-emerald-100: #D1FAE5;
+  --lf-emerald-50: #ECFDF5;
+  --lf-amber-700: #B45309;
+  --lf-amber-600: #D97706;
+  --lf-amber-500: #F59E0B;
+  --lf-amber-100: #FEF3C7;
+  --lf-amber-50: #FFFBEB;
+  --lf-red-700: #B91C1C;
+  --lf-red-600: #DC2626;
+  --lf-red-500: #EF4444;
+  --lf-red-100: #FEE2E2;
+  --lf-red-50: #FEF2F2;
+  --lf-violet-600: #7C3AED;
+  --lf-violet-100: #EDE9FE;
+  --lf-cyan-600: #0891B2;
+  --lf-cyan-100: #CFFAFE;
+
+  // Neutrals
+  --lf-bg: #F5F7FA;
+  --lf-surface: #FFFFFF;
+  --lf-surface-2: #F9FAFC;
+  --lf-surface-3: #EEF2F7;
+  --lf-border: #E3E8EF;
+  --lf-border-strong: #CDD5E0;
+  --lf-text: #0F1B2D;
+  --lf-text-2: #46546A;
+  --lf-text-3: #7A8699;
+  --lf-text-inverse: #FFFFFF;
+
+  // Accent aliases
+  --lf-primary: var(--lf-blue-600);
+  --lf-primary-hover: #1A43BC;
+  --lf-primary-soft: var(--lf-blue-50);
+  --lf-success: var(--lf-emerald-600);
+  --lf-warning: var(--lf-amber-600);
+  --lf-danger: var(--lf-red-600);
+
+  // Typography
+  --lf-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lf-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --lf-text-xs: 0.75rem;
+  --lf-text-sm: 0.8125rem;
+  --lf-text-base: 0.9375rem;
+  --lf-text-md: 1.0625rem;
+  --lf-text-lg: 1.25rem;
+  --lf-text-xl: 1.5rem;
+  --lf-text-2xl: 1.875rem;
+  --lf-text-3xl: 2.375rem;
+
+  // Spacing (4px scale)
+  --lf-space-1: 4px;
+  --lf-space-2: 8px;
+  --lf-space-3: 12px;
+  --lf-space-4: 16px;
+  --lf-space-5: 20px;
+  --lf-space-6: 24px;
+  --lf-space-8: 32px;
+  --lf-space-10: 40px;
+  --lf-space-12: 48px;
+
+  // Radius
+  --lf-radius-sm: 8px;
+  --lf-radius: 12px;
+  --lf-radius-lg: 16px;
+  --lf-radius-xl: 22px;
+  --lf-radius-pill: 999px;
+
+  // Elevation
+  --lf-shadow-xs: 0 1px 2px rgba(15, 27, 45, 0.06);
+  --lf-shadow-sm: 0 1px 3px rgba(15, 27, 45, 0.06), 0 1px 2px rgba(15, 27, 45, 0.04);
+  --lf-shadow: 0 4px 16px -4px rgba(15, 27, 45, 0.10), 0 2px 4px rgba(15, 27, 45, 0.04);
+  --lf-shadow-lg: 0 18px 40px -12px rgba(11, 31, 58, 0.22);
+  --lf-ring: 0 0 0 3px rgba(47, 102, 243, 0.22);
+
+  // Motion
+  --lf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lf-dur-fast: 120ms;
+  --lf-dur: 220ms;
+  --lf-dur-slow: 420ms;
+
+  // Layout
+  --lf-sidebar-w: 256px;
+  --lf-topbar-h: 64px;
+  --lf-content-max: 1280px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lf-dur-fast: 0ms;
+    --lf-dur: 0ms;
+    --lf-dur-slow: 0ms;
+  }
+}

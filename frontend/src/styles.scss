@@ -1,0 +1,31 @@
+@use '@angular/material' as mat;
+@use 'styles/tokens';
+@use 'styles/base';
+@use 'styles/components';
+@use 'styles/layout';
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (theme-type: light, primary: mat.$blue-palette, tertiary: mat.$green-palette),
+    typography: (plain-family: 'Inter, system-ui, sans-serif', brand-family: 'Inter, system-ui, sans-serif'),
+    density: 0,
+  ));
+
+  // Bring Material surfaces in line with our tokens
+  @include mat.menu-overrides((
+    container-shape: 12px,
+    container-color: var(--lf-surface),
+  ));
+  @include mat.dialog-overrides((
+    container-shape: 18px,
+    container-color: var(--lf-surface),
+  ));
+  @include mat.snack-bar-overrides((
+    container-shape: 12px,
+  ));
+  @include mat.tooltip-overrides((
+    container-shape: 8px,
+    container-color: var(--lf-navy-900),
+  ));
+}

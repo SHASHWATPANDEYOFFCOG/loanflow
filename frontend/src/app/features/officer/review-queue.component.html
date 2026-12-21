@@ -1,0 +1,112 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Review queue</div>
+      <h1>Applications to review</h1>
+      <p>Sorted, filtered and paginated on the server, so the queue stays fast with 50,000+ applications.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" (click)="reload(false)" [disabled]="loading()"><span class="icon sm">refresh</span> Refresh</button>
+    </div>
+  </header>
+
+  <div class="presets" role="tablist">
+    @for (p of presets(); track p.key) {
+      <button class="preset" role="tab" [class.active]="preset() === p.key" [attr.aria-selected]="preset() === p.key" (click)="setPreset(p.key)">
+        <span class="icon sm">{{ p.icon }}</span>{{ p.label }}
+      </button>
+    }
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="search">
+        <span class="icon sm">search</span>
+        <input class="input" placeholder="Search applicant or application no." (input)="onSearch($any($event.target).value)" aria-label="Search" />
+      </div>
+      <div class="filters">
+        <select class="select" (change)="setNumber('product', $any($event.target).value)" aria-label="Product">
+          <option value="">All products</option>
+          @for (p of products(); track p.id) { <option [value]="p.id" [selected]="productId() === p.id">{{ p.name }}</option> }
+        </select>
+        <div class="amount-range">
+          <input class="input" type="number" placeholder="Min ₹" (change)="setNumber('min', $any($event.target).value)" aria-label="Minimum amount" />
+          <span class="subtle">–</span>
+          <input class="input" type="number" placeholder="Max ₹" (change)="setNumber('max', $any($event.target).value)" aria-label="Maximum amount" />
+        </div>
+        @if (hasFilters()) {
+          <button class="btn ghost sm" (click)="clearFilters()"><span class="icon sm">filter_alt_off</span> Clear</button>
+        }
+      </div>
+    </div>
+    <div class="status-chips">
+      <span class="xs subtle" style="align-self:center;margin-right:4px">Status</span>
+      @for (s of queueStatuses; track s) {
+        <button class="s-chip" [class.on]="statuses().includes(s)" (click)="toggleStatus(s)">{{ label(s) }}</button>
+      }
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Applicant</th>
+            <th class="sortable right" (click)="sortBy('amount')">Amount <span class="icon sort-icon">{{ sortIcon('amount') }}</span></th>
+            <th class="sortable" (click)="sortBy('fairScore')">FairScore <span class="icon sort-icon">{{ sortIcon('fairScore') }}</span></th>
+            <th>Status</th>
+            <th class="sortable" (click)="sortBy('slaDueAt')">SLA <span class="icon sort-icon">{{ sortIcon('slaDueAt') }}</span></th>
+            <th class="hide-sm">Officer</th>
+            <th class="sortable hide-sm" (click)="sortBy('createdAt')">Created <span class="icon sort-icon">{{ sortIcon('createdAt') }}</span></th>
+          </tr>
+        </thead>
+        <tbody [style.opacity]="loading() && page() ? 0.55 : 1">
+          @if (loading() && !page()) {
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) { <tr><td colspan="7"><div class="skeleton line"></div></td></tr> }
+          }
+          @for (a of page()?.content ?? []; track a.id) {
+            <tr class="clickable" [class.breached]="a.slaBreached" (click)="open(a)" (keydown.enter)="open(a)" tabindex="0">
+              <td>
+                <div class="applicant">
+                  <span class="ava">{{ initials(a.applicantName) }}</span>
+                  <div class="truncate">
+                    <div class="cell-title truncate">{{ a.applicantName }}</div>
+                    <div class="cell-sub"><span class="mono">{{ a.applicationNumber }}</span> · {{ a.productName }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="right">
+                <div class="tnum strong">{{ a.amount | inr }}</div>
+                <div class="cell-sub">{{ a.tenureMonths | tenure }}</div>
+              </td>
+              <td><lf-band-badge [band]="a.fairScoreBand" [score]="a.fairScore" /></td>
+              <td><lf-status-badge [status]="a.status" /></td>
+              <td><lf-sla-chip [due]="a.slaDueAt" [breached]="a.slaBreached" /></td>
+              <td class="hide-sm small">{{ a.assignedOfficerName ?? '—' }}</td>
+              <td class="hide-sm small muted">{{ a.createdAt | relTime }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (page(); as p) {
+      @if (p.content.length === 0 && !loading()) {
+        <lf-empty icon="task_alt" title="Queue is clear" message="Nothing matches these filters. Nice work." />
+      } @else {
+        <div class="pager">
+          <div class="row">
+            <span>{{ p.page * p.size + 1 }}–{{ p.page * p.size + p.content.length }} of {{ p.totalElements }}</span>
+            <select class="select" style="height:32px;width:auto" [value]="size()" (change)="setSize(+$any($event.target).value)" aria-label="Rows per page">
+              @for (s of [10, 20, 50]; track s) { <option [value]="s">{{ s }} / page</option> }
+            </select>
+          </div>
+          <div class="pager-actions">
+            <button class="btn sm icon-only" [disabled]="p.page === 0" (click)="go(p.page - 1)" aria-label="Previous page"><span class="icon sm">chevron_left</span></button>
+            <span class="small">Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
+            <button class="btn sm icon-only" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)" aria-label="Next page"><span class="icon sm">chevron_right</span></button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>
