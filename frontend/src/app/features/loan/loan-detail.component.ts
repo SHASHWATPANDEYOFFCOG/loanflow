@@ -108,14 +108,14 @@ export class LoanDetailComponent {
             ? 'done'
             : i === terminalIdx
               ? 'rejected'
-              : 'todo'
+              : 'upcoming'
           : d.status === 'DRAFT'
-            ? 'todo'
+            ? 'upcoming'
             : i < idx || d.status === 'DISBURSED'
               ? 'done'
               : i === idx
                 ? 'current'
-                : 'todo',
+                : 'upcoming',
     }));
   });
 

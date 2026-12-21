@@ -2,7 +2,7 @@
 
 **A loan application and approval tracker with FairScore: explainable, cash-flow-based credit assessment for people who are new to credit.**
 
-![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![Angular 20](https://img.shields.io/badge/Angular-20-dd0031) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791) ![Redis 7](https://img.shields.io/badge/Redis-7-d82c20) ![License MIT](https://img.shields.io/badge/license-MIT-blue)
+[![CI](https://github.com/SHASHWATPANDEYOFFCOG/loanflow/actions/workflows/ci.yml/badge.svg)](https://github.com/SHASHWATPANDEYOFFCOG/loanflow/actions/workflows/ci.yml) ![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![Angular 20](https://img.shields.io/badge/Angular-20-dd0031) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791) ![Redis 7](https://img.shields.io/badge/Redis-7-d82c20) ![License MIT](https://img.shields.io/badge/license-MIT-blue)
 
 ![Applicant overview](docs/screenshots/02-applicant-overview.png)
 

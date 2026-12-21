@@ -29,10 +29,7 @@ class PersonaScoringTest {
         try (InputStream in = new ClassPathResource("samples/" + persona + "_statement.csv").getInputStream()) {
             CashFlowSignals signals = calculator.compute(categorizer.categorizeAll(parser.parse(in)));
             BigDecimal proposedEmi = emi.emi(BigDecimal.valueOf(amount), new BigDecimal(rate), tenure);
-            ScoreComputation result = scorer.score(ScoringInput.of(signals, proposedEmi, null));
-            System.out.printf("%-8s score=%d band=%s income=%s cv=%.3f%n", persona, result.score(), result.band(),
-                    signals.averageMonthlyIncome(), signals.incomeCoefficientOfVariation());
-            return result;
+            return scorer.score(ScoringInput.of(signals, proposedEmi, null));
         }
     }
 
