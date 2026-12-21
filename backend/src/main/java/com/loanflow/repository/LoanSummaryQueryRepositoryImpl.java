@@ -22,7 +22,8 @@ import java.util.Map;
  */
 public class LoanSummaryQueryRepositoryImpl implements LoanSummaryQueryRepository {
 
-    private static final Map<String, String> SORTABLE = Map.of(
+    /** API sort key → entity attribute. {@code fairScore} is handled separately (it lives on the score join). */
+    public static final Map<String, String> SORTABLE = Map.of(
             "createdAt", "createdAt",
             "submittedAt", "submittedAt",
             "amount", "amount",

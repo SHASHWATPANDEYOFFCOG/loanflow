@@ -28,4 +28,4 @@ loanflow:
   mail:
     enabled: false
   cors:
-    allowed-origins: http://localhost:4200
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}

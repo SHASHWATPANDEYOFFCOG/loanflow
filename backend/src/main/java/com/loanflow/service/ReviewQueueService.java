@@ -9,8 +9,11 @@ import com.loanflow.entity.User;
 import com.loanflow.repository.LoanApplicationRepository;
 import com.loanflow.repository.LoanSearchCriteria;
 import com.loanflow.repository.LoanSpecifications;
+import com.loanflow.repository.LoanSummaryQueryRepositoryImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +38,24 @@ public class ReviewQueueService {
      * loads applicant, product, officer and score: 1 + up to 4N queries for a page of N rows.
      */
     private PageResponse<LoanSummaryDto> baseline(LoanSearchCriteria criteria, Pageable pageable) {
-        return PageResponse.from(loanRepository.findAll(LoanSpecifications.from(criteria), pageable), ReviewQueueService::toDto);
+        return PageResponse.from(loanRepository.findAll(LoanSpecifications.from(criteria), toEntitySort(pageable)),
+                ReviewQueueService::toDto);
+    }
+
+    /**
+     * Translates API sort keys to entity paths so both modes accept the same requests: {@code fairScore}
+     * becomes {@code fairScoreResult.score}, and unknown keys are dropped, as the optimised query does.
+     */
+    static Pageable toEntitySort(Pageable pageable) {
+        Sort sort = Sort.by(pageable.getSort().stream()
+                .filter(o -> "fairScore".equals(o.getProperty()) || LoanSummaryQueryRepositoryImpl.SORTABLE.containsKey(o.getProperty()))
+                .map(o -> "fairScore".equals(o.getProperty()) ? o.withProperty("fairScoreResult.score")
+                        : o.withProperty(LoanSummaryQueryRepositoryImpl.SORTABLE.get(o.getProperty())))
+                .toList());
+        if (sort.isUnsorted()) {
+            sort = Sort.by(Sort.Direction.DESC, "createdAt");
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort.and(Sort.by(Sort.Direction.DESC, "id")));
     }
 
     static LoanSummaryDto toDto(LoanApplication a) {

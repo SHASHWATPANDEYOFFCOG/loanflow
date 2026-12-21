@@ -1,5 +1,6 @@
 package com.loanflow.controller;
 
+import com.loanflow.config.PerformanceMode;
 import com.loanflow.dto.*;
 import com.loanflow.entity.LoanStatus;
 import com.loanflow.repository.LoanSearchCriteria;
@@ -37,6 +38,7 @@ public class OperationsController {
     private final NotificationService notificationService;
     private final ProductService productService;
     private final RejectionReasonService rejectionReasonService;
+    private final PerformanceMode performanceMode;
 
     @GetMapping("/api/dashboard/stats")
     @Operation(summary = "Manager dashboard aggregates (Redis-cached for 5 minutes)")
@@ -45,8 +47,14 @@ public class OperationsController {
     }
 
     @GetMapping("/api/sla/overview")
+    @Operation(summary = "Live SLA counts and officer workload, plus average time per stage")
     public SlaOverviewDto slaOverview() {
-        return slaService.overview(dashboardService.stageDurations());
+        // Average time per stage is a window query over the whole status history. Reuse the copy in the
+        // cached dashboard aggregate instead of re-running it on every poll; the SLA counts stay live.
+        List<DashboardStatsDto.StageDuration> stageDurations = performanceMode.baseline()
+                ? dashboardService.stageDurations()
+                : dashboardService.stats().avgTimePerStage();
+        return slaService.overview(stageDurations);
     }
 
     @GetMapping("/api/sla/applications")
